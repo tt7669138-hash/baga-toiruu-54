@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="mn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2f1ec">
+  <title>Бага тойруу 54 — Хот төлөвлөлт</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap');
+    :root{--paper:#f2f1ec;--ink:#1d211e;--muted:#777a73;--line:#d8d8d0;--green:#597a58;--lime:#d8e56a;--dark:#202722;--navy:#172635;--serif:Georgia,"Times New Roman",serif}
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0}
+    body{background:var(--paper);color:var(--ink);font-family:Manrope,"Segoe UI",sans-serif;overflow:hidden}
+    button{font:inherit}
+    .deck{height:100dvh;position:relative;overflow:hidden;background:var(--navy);touch-action:pan-y}
+    @supports (overflow:clip){.deck{overflow:clip}}
+    .deck:fullscreen{width:100vw;height:100dvh;background:var(--navy)}
+    .deck::backdrop{background:var(--navy)}
+    .topbar{position:absolute;z-index:20;left:5vw;right:5vw;top:24px;display:flex;justify-content:space-between;align-items:center;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#f4f6f7}
+    .brand{display:flex;align-items:center;gap:11px;font-weight:800}
+    .brand-mark{width:24px;height:24px;border:1px solid rgba(255,255,255,.55);display:grid;place-items:center;font-size:12px;letter-spacing:0}
+    .top-meta{color:rgba(245,248,250,.72);font-family:"DM Mono",monospace}
+    .slides{height:100%;position:relative;overflow:hidden}
+    @supports (overflow:clip){.slides{overflow:clip}}
+    .slide{position:absolute;inset:0;padding:92px 9vw 86px;display:grid;align-content:center;opacity:0;visibility:hidden;transform:translateY(100%);transition:transform .6s cubic-bezier(.22,.72,.18,1),opacity .6s ease,visibility 0s linear .6s;overflow-x:hidden;overflow-y:auto;isolation:isolate;background-color:#31404b;color:#f5f7f8}
+    .slide::before{content:"";position:absolute;inset:0;z-index:-1;background-color:#31404b;background-image:linear-gradient(112deg,rgba(13,28,42,.43),rgba(17,34,43,.28) 58%,rgba(17,35,43,.18)),var(--slide-image,none);background-position:center;background-size:cover;background-repeat:no-repeat}
+    .slide.active{opacity:1;visibility:visible;transform:translateY(0);transition-delay:0s;z-index:2}
+    .slide.exit-up,.slide.exit-down{visibility:visible;opacity:0;z-index:1}
+    .slide.exit-up{transform:translateY(-100%)}
+    .slide.exit-down{transform:translateY(100%)}
+    .slide.from-above,.slide.from-below{visibility:visible;opacity:1;transition:none!important;z-index:3}
+    .slide.from-above{transform:translateY(-100%)}
+    .slide.from-below{transform:translateY(100%)}
+    .slide-inner{width:min(1120px,100%);margin:0 auto;position:relative;z-index:1}
+    .slide:not(.cover) .slide-inner{padding:clamp(22px,3vw,38px);border:1px solid rgba(255,255,255,.2);border-radius:8px;background:rgba(9,22,33,.38);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);box-shadow:0 18px 56px rgba(4,12,20,.1)}
+    .eyebrow{font-family:"DM Mono",monospace;font-size:10px;letter-spacing:.2em;color:#bedf9b;text-transform:uppercase;display:flex;align-items:center;gap:10px;margin-bottom:20px}
+    .eyebrow:before{content:"";width:24px;height:1px;background:currentColor}
+    h1,h2,h3,p{margin-top:0}
+    h1{font-size:clamp(48px,8vw,112px);letter-spacing:-.075em;line-height:.98;font-weight:600;max-width:900px;margin-bottom:24px}
+    h2{font-size:clamp(34px,5vw,64px);line-height:1.04;letter-spacing:-.06em;font-weight:600;margin-bottom:22px;max-width:850px}
+    h3{font-size:19px;letter-spacing:-.035em;margin-bottom:9px}
+    p{color:rgba(244,247,249,.83);line-height:1.65;font-size:15px}
+    .lead{font-size:clamp(17px,2vw,22px);max-width:620px}
+    .mono{font-family:"DM Mono",monospace}
+    .small{font-size:12px;color:rgba(244,247,249,.7);line-height:1.6}
+    .cover{background:#263746;color:#f5f7f8}
+    .cover .slide-inner{z-index:2;padding:clamp(20px,3vw,38px);border:1px solid rgba(255,255,255,.18);border-radius:8px;background:rgba(8,20,31,.17);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+    .cover h1{max-width:780px}
+    .cover .eyebrow{color:var(--lime)}
+    .cover p{color:rgba(245,248,250,.84)}
+    .cover .cover-image{display:none}
+    .cover:after{display:none}
+    .cover .stamp{margin-top:48px;display:flex;gap:30px;font:10px "DM Mono",monospace;color:rgba(245,248,250,.78);letter-spacing:.1em;text-transform:uppercase}
+    .cover .stamp span{border-top:1px solid rgba(255,255,255,.38);padding-top:12px}
+    .slide:nth-child(1){--slide-image:url("https://upload.wikimedia.org/wikipedia/commons/7/75/Downtown_of_Ulaanbaatar.jpg")}
+    .slide:nth-child(2){--slide-image:url("https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b?auto=format&fit=crop&w=2400&q=85")}
+    .slide:nth-child(3){--slide-image:url("https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=106.919%2C47.915%2C106.934%2C47.923&bboxSR=4326&imageSR=4326&size=1800%2C1100&format=jpg&f=image")}
+    .slide:nth-child(4){--slide-image:url("https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=2400&q=85")}
+    .slide:nth-child(5){--slide-image:url("https://images.unsplash.com/photo-1569336415962-a4bd9f69cd83?auto=format&fit=crop&w=2400&q=85")}
+    .slide:nth-child(6){--slide-image:url("https://images.unsplash.com/photo-1449824913935-59a10b8d2000?auto=format&fit=crop&w=2400&q=85")}
+    .slide:nth-child(7){--slide-image:url("https://images.unsplash.com/photo-1494522358652-f30e61a60313?auto=format&fit=crop&w=2400&q=85")}
+    .slide:nth-child(8){--slide-image:url("https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=2400&q=85")}
+    .slide:nth-child(9){--slide-image:url("https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=2400&q=85")}
+    .slide:nth-child(10){--slide-image:url("https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=2400&q=85")}
+    .slide:nth-child(11){--slide-image:url("https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=2400&q=85")}
+    .slide:nth-child(12){--slide-image:url("https://images.unsplash.com/photo-1518005020951-eccb494ad742?auto=format&fit=crop&w=2400&q=85")}
+    .slide:nth-child(13){--slide-image:url("https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2400&q=85")}
+    .slide:nth-child(14){--slide-image:url("https://images.unsplash.com/photo-1524230572899-a752b3835840?auto=format&fit=crop&w=2400&q=85")}
+    .slide:nth-child(15){--slide-image:url("https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=2400&q=85")}
+    .slide:nth-child(16){--slide-image:url("https://upload.wikimedia.org/wikipedia/commons/7/75/Downtown_of_Ulaanbaatar.jpg")}
+    .slide:nth-child(8){--slide-image:url("https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=2400&q=85")}
+    .slide:nth-child(9){--slide-image:url("https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2400&q=85")}
+    .slide:nth-child(10){--slide-image:url("https://images.unsplash.com/photo-1524230572899-a752b3835840?auto=format&fit=crop&w=2400&q=85")}
+    .slide:nth-child(11){--slide-image:url("https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=2400&q=85")}
+    .slide:nth-child(12){--slide-image:url("https://images.unsplash.com/photo-1449824913935-59a10b8d2000?auto=format&fit=crop&w=2400&q=85")}
+    .slide.active .slide-inner>*{animation:rise-in .65s both}
+    .slide.active .slide-inner>*:nth-child(2){animation-delay:.06s}
+    .slide.active .slide-inner>*:nth-child(3){animation-delay:.12s}
+    .slide.active .slide-inner>*:nth-child(4){animation-delay:.18s}
+    @keyframes rise-in{from{opacity:0}to{opacity:1}}
+    .cols{display:grid;grid-template-columns:1fr 1fr;gap:7vw;align-items:center}
+    .cols.wide-left{grid-template-columns:1.2fr .8fr}
+    .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:30px}
+    .card{border-top:1px solid var(--line);padding:19px 16px 8px 0}
+    .card .num{font:11px "DM Mono",monospace;color:var(--green);margin-bottom:25px;display:block}
+    .card p{font-size:13px;margin:0}
+    .quote{font:clamp(24px,3.3vw,42px)/1.2 var(--serif);letter-spacing:-.03em;color:#c9e6aa;max-width:420px}
+    .purpose-box{background:rgba(239,245,245,.13);border:1px solid rgba(255,255,255,.2);padding:34px;border-radius:6px;position:relative;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+    .purpose-box p{color:#f4f7f8!important}
+    .purpose-box:after{content:"";position:absolute;right:0;bottom:0;width:65px;height:65px;border-right:1px solid #c9e6aa;border-bottom:1px solid #c9e6aa;transform:translate(8px,8px)}
+    .objective-list{list-style:none;padding:0;margin:28px 0 0;counter-reset:item}
+    .objective-list li{counter-increment:item;display:grid;grid-template-columns:40px 1fr;gap:12px;border-top:1px solid rgba(255,255,255,.22);padding:15px 0;font-size:15px;line-height:1.5;color:#f5f7f8}
+    .objective-list li:before{content:"0" counter(item);font:11px "DM Mono",monospace;color:#c9e6aa;padding-top:4px}
+    .map-frame{height:min(51vh,450px);min-height:270px;border:0;width:100%;background:#e5e5dc}
+    .map-wrap{position:relative;border:1px solid rgba(255,255,255,.2);padding:8px;background:rgba(9,22,33,.55);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+    .map-frame{display:block}
+    .map-note{font:10px "DM Mono",monospace;color:rgba(245,248,250,.78);display:flex;justify-content:space-between;padding:9px 2px 0}
+    .notice{border-left:2px solid #c9e6aa;padding:12px 0 12px 16px;font-size:12px;color:rgba(245,248,250,.78);line-height:1.6;margin-top:18px}
+    .feature-list{display:grid;gap:0;margin-top:28px}
+    .feature{display:grid;grid-template-columns:34px 1fr;gap:10px;border-top:1px solid rgba(255,255,255,.2);padding:13px 0}
+    .feature b{font:11px "DM Mono",monospace;color:#c9e6aa;padding-top:2px}
+    .feature span{font-size:14px;line-height:1.45;color:#f0f4f6}
+    .diagram{background:rgba(8,20,31,.32);border:1px solid rgba(255,255,255,.14);padding:24px;min-height:320px;display:grid;place-items:center;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+    .diagram svg{width:100%;height:auto;max-height:360px}
+    .statline{display:flex;gap:20px;align-items:baseline;margin-top:18px;padding-top:16px;border-top:1px solid rgba(255,255,255,.22)}
+    .statline strong{font:28px var(--serif);color:#d2ebaf}
+    .statline span{font-size:11px;color:rgba(245,248,250,.75)}
+    .photo{width:100%;height:min(55vh,460px);object-fit:cover;display:block;filter:saturate(.75)}
+    .photo-caption{font:10px "DM Mono",monospace;color:rgba(245,248,250,.75);margin-top:8px}
+    .issue-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:26px}
+    .slide:nth-child(6) .issue-cards{grid-template-columns:repeat(3,1fr)}
+    .slide:nth-child(6) .issue{min-height:0;padding:15px}
+    .slide:nth-child(6) .slide-inner{padding:24px}
+    .slide:nth-child(6) h2{font-size:clamp(30px,4vw,50px);margin-bottom:12px}
+    .slide:nth-child(6) .lead{font-size:14px;line-height:1.45;margin-bottom:12px}
+    .slide:nth-child(6) .issue-cards{margin-top:14px;gap:8px}
+    .slide:nth-child(6) .issue{padding:11px}
+    .slide:nth-child(6) .issue p{margin-top:7px}
+    .slide:nth-child(6) .evidence-note{margin-top:9px}
+    .issue{background:rgba(238,244,246,.11);border:1px solid rgba(255,255,255,.16);padding:20px;min-height:128px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+    .issue b{font:11px "DM Mono",monospace;color:#c9e6aa}
+    .issue p{font-size:13px;margin:14px 0 0;color:rgba(245,248,250,.84)}
+    .evidence-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:24px}
+    .evidence{padding:15px 16px;border:1px solid rgba(255,255,255,.17);background:rgba(235,243,245,.09)}
+    .evidence-label{display:block;font:10px "DM Mono",monospace;color:#c9e6aa;letter-spacing:.1em;margin-bottom:8px}
+    .evidence p{font-size:12px;line-height:1.5;margin:0}
+    .swot-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+    .swot-card{padding:16px 18px;border:1px solid rgba(255,255,255,.18);border-left:3px solid var(--swot);background:rgba(9,22,33,.52);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+    .swot-card h3{display:flex;align-items:baseline;gap:10px;margin-bottom:9px;color:var(--swot)}
+    .swot-card h3 span{font:10px "DM Mono",monospace;letter-spacing:.12em}
+    .swot-card ul{padding-left:17px;margin:0}
+    .swot-card li{font-size:12px;line-height:1.45;color:rgba(245,248,250,.86);margin:5px 0}
+    .swot-strength{--swot:#9bd4a8}.swot-weakness{--swot:#e0c783}.swot-opportunity{--swot:#9dc4df}.swot-threat{--swot:#e3a18f}
+    .solution-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:13px;margin-top:25px}
+    .solution{border:1px solid rgba(255,255,255,.2);background:rgba(235,243,245,.1);padding:18px;min-height:130px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+    .solution .icon{color:#c9e6aa;font:16px "DM Mono",monospace;margin-bottom:20px}
+    .solution p{font-size:12px;margin-bottom:0;color:rgba(245,248,250,.8)}
+    .results{display:grid;grid-template-columns:1fr 1fr;gap:35px;margin-top:32px}
+    .result{border-top:2px solid #c9e6aa;padding-top:15px}
+    .result .tag{font:10px "DM Mono",monospace;color:#c9e6aa;letter-spacing:.1em}
+    .result h3{margin-top:18px}
+    .result p{font-size:13px;color:rgba(245,248,250,.8)}
+    .slide:nth-child(12) .slide-inner{padding:24px}
+    .slide:nth-child(12) h2{font-size:clamp(30px,4vw,50px);margin-bottom:12px}
+    .slide:nth-child(12) .feature-list{margin-top:15px}
+    .slide:nth-child(12) .feature{padding:9px 0}
+    .slide:nth-child(12) .feature span{font-size:12px}
+    .slide:nth-child(12) .diagram{min-height:270px;padding:15px}
+    .slide:nth-child(12) .diagram svg{max-height:320px}
+    .slide:nth-child(14) .slide-inner{padding:24px}
+    .slide:nth-child(14) h2{font-size:clamp(30px,4vw,50px);margin-bottom:12px}
+    .slide:nth-child(14) .lead{font-size:14px;line-height:1.45;margin-bottom:12px}
+    .slide:nth-child(14) .results{margin-top:16px;gap:12px 28px}
+    .slide:nth-child(14) .result{padding-top:10px}
+    .slide:nth-child(14) .result h3{margin-top:10px}
+    .slide:nth-child(14) .result p{font-size:12px;margin-bottom:7px}
+    .slide:nth-child(14) .quote{font-size:clamp(18px,2.4vw,30px);margin-top:14px!important}
+    .compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px}
+    .compare-panel{padding:16px;border:1px solid rgba(255,255,255,.18);background:rgba(9,22,33,.43)}
+    .compare-panel h3{display:flex;justify-content:space-between;align-items:center}
+    .compare-panel h3 span{font:10px "DM Mono",monospace;color:#c9e6aa;letter-spacing:.1em}
+    .compare-panel p{font-size:12px;line-height:1.5;margin:10px 0 0}
+    .compare-panel svg{display:block;width:100%;height:auto;max-height:210px;background:rgba(255,255,255,.06)}
+    .landuse-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;align-items:stretch;margin-top:18px}
+    .landuse-photo{position:relative;min-height:250px;border:1px solid rgba(255,255,255,.18);background:#263746}
+    .landuse-photo img{width:100%;height:100%;min-height:250px;object-fit:cover;display:block}
+    .landuse-photo span{position:absolute;left:10px;bottom:10px;padding:7px 9px;background:rgba(9,22,33,.78);font:10px "DM Mono",monospace;color:#f5f7f8}
+    .landuse-legend{display:grid;gap:8px}
+    .landuse-key{display:grid;grid-template-columns:16px 1fr;gap:10px;align-items:start;padding:10px 12px;border:1px solid rgba(255,255,255,.17);background:rgba(9,22,33,.42)}
+    .landuse-key i{width:12px;height:12px;margin-top:3px;border-radius:2px;background:var(--key)}
+    .landuse-key b{font-size:12px;display:block;margin-bottom:3px}
+    .landuse-key span{font-size:11px;line-height:1.4;color:rgba(245,248,250,.74)}
+    .landuse-scheme{padding:10px;border:1px solid rgba(255,255,255,.17);background:rgba(9,22,33,.42)}
+    .landuse-scheme svg{display:block;width:100%;height:auto;margin-top:7px}
+    .slide:nth-child(4) .slide-inner{padding:16px}
+    .slide:nth-child(9) .slide-inner,.slide:nth-child(10) .slide-inner,.slide:nth-child(13) .slide-inner{padding:24px}
+    .slide:nth-child(4) h2{font-size:clamp(28px,3.3vw,40px);margin-bottom:10px}
+    .slide:nth-child(9) h2,.slide:nth-child(10) h2,.slide:nth-child(13) h2{font-size:clamp(30px,4vw,48px);margin-bottom:13px}
+    .slide:nth-child(4) .landuse-grid{margin-top:10px;gap:10px}
+    .slide:nth-child(4) .landuse-photo,.slide:nth-child(4) .landuse-photo img{min-height:180px}
+    .slide:nth-child(4) .landuse-key{padding:7px 9px}
+    .slide:nth-child(4) .landuse-key span{font-size:10px}
+    .slide:nth-child(4) .landuse-scheme{padding:8px}
+    .slide:nth-child(4) .evidence-note{margin-top:8px}
+    .slide:nth-child(9) .solution-grid,.slide:nth-child(13) .solution-grid{margin-top:12px;gap:9px}
+    .slide:nth-child(9) .solution,.slide:nth-child(13) .solution{min-height:0;padding:13px}
+    .slide:nth-child(9) .solution .icon,.slide:nth-child(13) .solution .icon{margin-bottom:8px}
+    .slide:nth-child(9) .diagram,.slide:nth-child(13) .diagram{min-height:145px;margin-top:9px!important;padding:8px}
+    .slide:nth-child(9) .diagram svg,.slide:nth-child(13) .diagram svg{max-height:145px}
+    .slide:nth-child(10) .results{margin-top:15px;gap:14px 28px}
+    .slide:nth-child(10) .result{padding-top:10px}
+    .slide:nth-child(10) .result h3{margin-top:10px}
+    .slide:nth-child(10) .result p{font-size:12px;margin-bottom:7px}
+    .slide:nth-child(7) .slide-inner{padding:24px}
+    .slide:nth-child(7) h2{font-size:clamp(30px,4vw,48px);margin-bottom:13px}
+    .slide:nth-child(7) .feature-list{margin-top:15px}
+    .slide:nth-child(7) .feature{padding:9px 0}
+    .slide:nth-child(7) .feature span{font-size:12px}
+    .slide:nth-child(7) .diagram{min-height:260px;padding:15px}
+    .slide:nth-child(7) .diagram svg{max-height:300px}
+    .route-label{font:10px "DM Mono",monospace;letter-spacing:.08em;color:#c9e6aa}
+    .route-map{position:relative;height:120px;overflow:hidden;border:1px solid rgba(255,255,255,.18);background:#263746}
+    .route-map img{display:block;width:100%;height:100%;object-fit:cover}
+    .slide:nth-child(11) .route-map svg{position:absolute;inset:0;display:block;width:100%;height:100%;max-height:none;background:transparent}
+    .dimension-line{display:flex;justify-content:space-between;gap:10px;border-top:1px solid rgba(255,255,255,.2);padding:11px 0;font-size:12px}
+    .dimension-line strong{color:#d2ebaf;font-family:"DM Mono",monospace}
+    .phase-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:24px}
+    .phase-card{position:relative;padding:19px 17px;border:1px solid rgba(255,255,255,.19);background:rgba(9,22,33,.46)}
+    .phase-card:before{content:"";position:absolute;top:-1px;left:-1px;right:-1px;height:3px;background:var(--phase)}
+    .phase-card h3{color:var(--phase);margin:10px 0}
+    .phase-card .phase-time{font:10px "DM Mono",monospace;letter-spacing:.12em;color:rgba(245,248,250,.7)}
+    .phase-card p{font-size:12px;line-height:1.5;margin:0 0 10px}
+    .phase-card strong{display:block;font-size:11px;line-height:1.45;color:#f5f7f8}
+    .phase-short{--phase:#9bd4a8}.phase-mid{--phase:#9dc4df}.phase-long{--phase:#e0c783}
+    .evidence-note{border-left:2px solid #c9e6aa;padding-left:12px;color:rgba(245,248,250,.72);font-size:11px;line-height:1.5;margin-top:16px}
+    .source-list{list-style:none;padding:0;margin:25px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:14px 26px}
+    .source-list li{border-top:1px solid rgba(255,255,255,.2);padding-top:12px;font-size:12px;line-height:1.5;color:rgba(245,248,250,.87)}
+    .source-list a{color:#d2ebaf;text-decoration:none;overflow-wrap:anywhere}
+    .source-list a:hover{text-decoration:underline}
+    .source-list .source-num{font:10px "DM Mono",monospace;color:#c9e6aa;margin-right:7px}
+    .bottom{position:absolute;z-index:20;bottom:22px;left:5vw;right:5vw;display:flex;align-items:center;gap:16px}
+    .progress{height:2px;background:rgba(255,255,255,.35);flex:1;position:relative}
+    .progress span{position:absolute;left:0;top:0;height:100%;width:6.25%;background:#c9e6aa;transition:width .4s}
+    .counter{font:11px "DM Mono",monospace;color:rgba(245,248,250,.8);min-width:49px}
+    .controls{display:flex;gap:7px}
+    .controls button{width:38px;height:38px;border:1px solid rgba(255,255,255,.4);border-radius:50%;background:rgba(9,22,33,.35);color:#f6f8f9;cursor:pointer;transition:background .2s,color .2s}
+    .controls button:hover{background:rgba(201,230,170,.9);color:#172635}
+    .controls button:disabled{opacity:.35;cursor:not-allowed}
+    .controls button:focus-visible{outline:2px solid #c9e6aa;outline-offset:3px}
+    .dots{position:absolute;right:5vw;top:50%;transform:translateY(-50%);z-index:5;display:grid;gap:8px}
+    .dots button{border:0;width:5px;height:5px;padding:0;border-radius:50%;background:rgba(255,255,255,.68);cursor:pointer;transition:all .2s}
+    .dots button[aria-current="true"]{height:20px;border-radius:6px;background:#c9e6aa}
+    .dark-slide{background-color:#31404b;color:#f5f7f8}
+    .dark-slide p{color:rgba(244,247,249,.83)}
+    .dark-slide .eyebrow{color:#c9e6aa}
+    .dark-slide .quote{color:#c9e6aa}
+    @media(max-width:760px){
+      .topbar{top:16px;left:5vw;right:5vw}.top-meta{display:none}
+      .slide{padding:76px 8vw 92px;align-content:start}
+      .slide-inner{margin:auto 0}
+      .cols,.cols.wide-left{grid-template-columns:1fr;gap:22px}
+      .grid-3{grid-template-columns:1fr;gap:0;margin-top:18px}
+      .card{padding:12px 0}.card .num{margin-bottom:10px}
+      .cover .cover-image{width:100%;opacity:.25;mask-image:linear-gradient(0deg,transparent 0%,black 45%)}
+      .cover:after{background:linear-gradient(0deg,rgba(32,39,34,.95),rgba(32,39,34,.48))}
+      .cover .stamp{gap:14px;margin-top:30px}
+      .cover .stamp span{font-size:8px}
+      .dots{right:4vw;gap:7px}.dots button{width:4px;height:4px}
+      .dots button[aria-current="true"]{height:15px}
+      .bottom{left:6vw;right:6vw;bottom:14px;gap:10px}
+      .controls button{width:34px;height:34px}
+      .map-frame{height:34vh;min-height:230px}
+      .issue-cards,.solution-grid,.results,.source-list,.evidence-grid,.swot-grid,.compare-grid,.phase-grid,.landuse-grid{grid-template-columns:1fr;gap:9px}
+      .slide:nth-child(6) .issue-cards{grid-template-columns:1fr}
+      .issue{min-height:0;padding:15px}
+      .issue p{margin-top:8px}
+      .solution{min-height:0;padding:14px}
+      .solution .icon{margin-bottom:8px}
+      .photo{height:32vh;min-height:210px}
+      .diagram{min-height:220px;padding:12px}
+      .source-list{margin-top:15px}
+      .purpose-box{padding:24px}
+      .slide:not(.cover) h2{margin-bottom:15px}
+      .objective-list{margin-top:17px}
+      .objective-list li{padding:10px 0}
+    }
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+    @media print{
+      body{overflow:visible;background:#fff}
+      .deck,.slides{height:auto;overflow:visible}
+      .topbar,.bottom,.dots{display:none}
+      .slide,.slide.active{position:relative;display:grid;opacity:1;visibility:visible;transform:none;height:100vh;page-break-after:always;padding:10vh}
+    }
+  </style>
+</head>
+<body>
+  <main class="deck" aria-label="Бага тойруу 54 хот төлөвлөлтийн танилцуулга">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">БТ</span><span>Хот төлөвлөлт / Судалгаа</span></div>
+      <div class="top-meta">УЛААНБААТАР · ТӨВИЙН ХЭСЭГ · 2026</div>
+    </header>
+    <nav class="dots" aria-label="Слайд сонгох"></nav>
+    <div class="slides">
+      <section class="slide cover active" aria-label="Слайд 1: Нүүр хуудас">
+        <img class="cover-image" src="https://upload.wikimedia.org/wikipedia/commons/1/13/Downtown_Ulaanbaatar.jpg" alt="Сүхбаатарын талбайгаас харагдах Улаанбаатар хотын төвийн барилгууд">
+        <div class="slide-inner">
+          <div class="eyebrow">Хотын орчны судалгаа · 2026</div>
+          <h1>Бага тойруу 54<span style="color:var(--lime)">.</span></h1>
+          <p class="lead">Хот төлөвлөлтийн төсөл<br>Байршлын судалгаа ба хэрэгжихүйц шийдэл</p>
+          <div class="stamp"><span>УЛААНБААТАР<br>ТӨВИЙН ХЭСЭГ</span><span>СУДАЛГААНЫ<br>ТАНИЛЦУУЛГА</span></div>
+        </div>
+      </section>
+
+      <section class="slide" aria-label="Слайд 2: Судалгааны зорилго, зорилт">
+        <div class="slide-inner cols">
+          <div>
+            <div class="eyebrow">01 / Судалгааны зорилго</div>
+            <h2>Бодит орчныг баталгаажуулж, хэрэгжихүйц хувилбар боловсруулах.</h2>
+            <p class="lead">Бага тойруу 54 орчмын газар ашиглалт, ногоон байгууламж, явган зорчилт болон Төгөлдөр төвийн туслах замын нөхцөлийг судлан, хоёр сайжруулалтын концепц санал болгоно.</p>
+          </div>
+          <div>
+            <div class="quote">“Баримтыг концепцоос ялгаж, шийдлийг талбайн хэмжилтээр шалгана.”</div>
+            <div class="feature-list">
+              <div class="feature"><b>01</b><span>Байршил, хаяг, газрын зураг болон суурь нөхцөлийг тулгах</span></div>
+              <div class="feature"><b>02</b><span>Газар ашиглалт, хүртээмж, ногоон орчинд аудит хийх</span></div>
+              <div class="feature"><b>03</b><span>Ногоон байгууламж ба явган зорчигч давамгайлсан орон зай төлөвлөх</span></div>
+              <div class="feature"><b>04</b><span>Туслах замын трасс, өмчлөл, техникийн хэрэгжих боломжийг үнэлэх</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" aria-label="Слайд 3: Суурь судалгаа, байршил ба газарзүй">
+        <div class="slide-inner cols wide-left">
+          <div>
+            <div class="eyebrow">02 / Суурь судалгаа · Байршил</div>
+            <h2>Төгөлдөр төв орчим · Бага тойрог</h2>
+            <p>OpenStreetMap/Nominatim-д “Төгөлдөр төв” Сүхбаатар дүүргийн Бага тойрог, Энх тайваны өргөн чөлөөний орчимд нэртэй барилга хэлбэрээр тэмдэглэгдсэн.</p>
+            <div class="statline"><strong>47.91846° N</strong><span>106.92605° E · OSM-д бүртгэгдсэн<br>Төгөлдөр төвийн цэг</span></div>
+            <div class="notice">Энэ тэмдэглэгээ нь “Бага тойруу 54”-ийн кадастрын нэгжийг батлахгүй. Төвийн урд/хойд талын замын трасс болон төслийн хил хязгаарыг талбай, кадастрын зурагтай тулгана.</div>
+          </div>
+          <div class="map-wrap">
+            <iframe class="map-frame" title="Төгөлдөр төв орчмын OpenStreetMap зураг" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=106.920%2C47.915%2C106.933%2C47.923&layer=mapnik&marker=47.9184631%2C106.9260520"></iframe>
+            <div class="map-note"><span>OPENSTREETMAP · ТӨГӨЛДӨР ТӨВИЙН БАЙРШИЛ</span><a href="https://www.openstreetmap.org/?mlat=47.9184631&mlon=106.9260520#map=17/47.9184631/106.9260520" target="_blank" rel="noopener" style="color:var(--green)">ЗУРАГ НЭЭХ ↗</a></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" aria-label="Слайд 4: Газар ашиглалтын судалгаа">
+        <div class="slide-inner">
+          <div class="eyebrow">03 / Газар ашиглалт · Барилга · Зам · Ногоон</div>
+          <h2>Зураг дээрх бүтэц бол суурь; хил, ашиглалт нь баталгаажуулалт шаардана.</h2>
+          <div class="landuse-grid">
+            <div class="landuse-photo">
+              <img src="https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=106.919%2C47.915%2C106.934%2C47.923&bboxSR=4326&imageSR=4326&size=1200%2C700&format=jpg&f=image" alt="Төгөлдөр төв орчмын Esri World Imagery хиймэл дагуулын зураг" loading="lazy">
+              <span>ESRI WORLD IMAGERY · КАДАСТРЫН ЗУРАГ БИШ</span>
+            </div>
+            <div class="landuse-legend">
+              <div class="landuse-scheme">
+                <b>Газар ашиглалтын өнгө ялгасан схем</b>
+                <svg viewBox="0 0 360 112" role="img" aria-label="Барилга, зам, ногоон байгууламж, нийтийн талбайг өнгөөр ялгасан хэмжээсгүй газар ашиглалтын схем">
+                  <rect width="360" height="112" fill="#dfe4df"/>
+                  <path d="M0 49H360M0 83H360M112 0V112M255 0V112" stroke="#87949b" stroke-width="15"/>
+                  <g fill="#9da6a0"><rect x="14" y="9" width="79" height="29"/><rect x="127" y="8" width="49" height="30"/><rect x="269" y="8" width="76" height="29"/><rect x="15" y="59" width="80" height="15"/><rect x="127" y="59" width="107" height="15"/><rect x="269" y="59" width="76" height="15"/><rect x="127" y="92" width="107" height="13"/></g>
+                  <rect x="269" y="91" width="76" height="15" fill="#74a279"/><rect x="16" y="91" width="78" height="15" fill="#d5c887"/>
+                  <text x="52" y="102" text-anchor="middle" fill="#374238" font-size="7">НИЙТИЙН</text><text x="307" y="102" text-anchor="middle" fill="#fff" font-size="7">НОГООН</text>
+                </svg>
+                <span>Ангиллын жишээ, бодит кадастрын зураглал биш.</span>
+              </div>
+              <div class="landuse-key" style="--key:#9da6a0"><i></i><div><b>Барилгажилт</b><span>Дээврийн хэв, барилгын мөрийг зураглалаас ялгана; зориулалт, өмчлөл нь тусдаа шалгалттай.</span></div></div>
+              <div class="landuse-key" style="--key:#87949b"><i></i><div><b>Зам, хатуу хучилт</b><span>Зорчих хэсэг, туслах зам, орц-гарцын залгаасыг газар дээр хэмжинэ.</span></div></div>
+              <div class="landuse-key" style="--key:#74a279"><i></i><div><b>Ногоон байгууламж</b><span>Мод, бут, зүлэг болон хөрсний нэвчилтийг тоолж зураглана.</span></div></div>
+              <div class="landuse-key" style="--key:#d5c887"><i></i><div><b>Нийтийн эзэмшлийн талбай</b><span>Хил, хүртээмж, бодит ашиглалтыг кадастр ба талбайн үзлэгээр тогтооно.</span></div></div>
+            </div>
+          </div>
+          <div class="evidence-note">Өнгөний тайлбар нь газар ашиглалтыг судлах ангиллын схем; зураг дээрх яг талбай, өмчлөл, ногоон байгууламжийн хэмжээний хэмжилт биш.</div>
+        </div>
+      </section>
+
+      <section class="slide" aria-label="Слайд 5: SWOT шинжилгээ">
+        <div class="slide-inner">
+          <div class="eyebrow">04 / Нөхцөл байдлын үнэлгээ · SWOT</div>
+          <h2>Нээлттэй зураглалын баримт ба газар дээр шалгах нөхцөл.</h2>
+          <div class="swot-grid">
+            <article class="swot-card swot-strength"><h3><span>S</span> Давуу тал</h3><ul><li>Төгөлдөр төв OSM-д нэртэй барилга/төвөөр бүртгэгдсэн.</li><li>Орчны замын холбоос, барилгажилтын ерөнхий дүрсийг зураглалаар үзэх боломжтой.</li></ul></article>
+            <article class="swot-card swot-weakness"><h3><span>W</span> Сул тал</h3><ul><li>“Бага тойруу 54”-ийн кадастрын хил, яг байрлал баталгаажаагүй.</li><li>Туслах зам, явган зам, мод, нийтийн талбайн хэмжилт болон өмчлөлийн мэдээлэл алга.</li></ul></article>
+            <article class="swot-card swot-opportunity"><h3><span>O</span> Боломж</h3><ul><li>Хашлага/сул талбайг судалж ногоон зурвас, амрах цэг нэмж төлөвлөх.</li><li>Туслах замыг хойд талаар чиглүүлэх хувилбарыг явган орчинтой уялдуулан шалгах.</li></ul></article>
+            <article class="swot-card swot-threat"><h3><span>T</span> Эрсдэл</h3><ul><li>Трасст барилга, өмчлөл, шугам сүлжээ саад болж болзошгүй; буулгалтыг урьдчилан зөвшөөрөгдсөн гэж үзэхгүй.</li><li>Төсөв, инженерийн нөхцөл, өвлийн арчилгаа шийдэгдэхгүй бол концепц хэрэгжихгүй байх эрсдэлтэй.</li></ul></article>
+          </div>
+          <div class="evidence-note">S нь зураглалын эх сурвалжтай; W нь одоогийн өгөгдлийн хязгаар; O/T нь талбайн хэмжилт, өмчлөл ба техникийн үнэлгээгээр батлах хүчин зүйлс.</div>
+        </div>
+      </section>
+
+      <section class="slide" aria-label="Слайд 6: Судалгаагаар илэрсэн асуудал ба сайжруулах хэрэгцээ">
+        <div class="slide-inner">
+          <div class="eyebrow">05 / Нөхцөл байдлын үнэлгээ · Асуудал</div>
+          <h2>Зураглалаар харагдах бүтэц; шалгах шаардлагатай асуудал.</h2>
+          <p class="lead">Бодит хэмжилт хийгдээгүй үзүүлэлтийг тогтсон доголдол гэж дүгнэхгүй. Доорх нь зураг төсөл эхлэхээс өмнө шалгах асуудал, шаардлагын жагсаалт юм.</p>
+          <div class="issue-cards">
+            <div class="issue"><b>01 / ТРАСС</b><p>Төслийн өгөгдөлд туслах зам Төгөлдөр төвийн урд; хойд талаар чиглүүлэх санааг бодит замын хилтэй тулгах.</p></div>
+            <div class="issue"><b>02 / БАРИЛГА, ӨМЧЛӨЛ</b><p>Шинэ коридорт саад болж болзошгүй барилгын байршил, зориулалт, өмчлөл тодорхойгүй.</p></div>
+            <div class="issue"><b>03 / ЯВГАН ХҮРТЭЭМЖ</b><p>Тасралтгүй 1.5 м явган зам багтах эсэх, саадгүй өргөн, налуу гарц, аюулгүй огтлолцлыг хэмжих.</p></div>
+            <div class="issue"><b>04 / НОГООН, НИЙТИЙН ОРОН ЗАЙ</b><p>Мод, бут, зүлэг, сүүдэр, суудал болон ашиглах боломжтой талбайн бодит хэмжээг тогтоох.</p></div>
+            <div class="issue"><b>05 / ТЕХНИКИЙН НӨХЦӨЛ</b><p>Шугам сүлжээ, ус зайлуулах, гэрэлтүүлэг болон замын даацын мэдээллийг лавлах.</p></div>
+            <div class="issue"><b>06 / ӨВЛИЙН АШИГЛАЛТ</b><p>Цас мөсний цэвэрлэгээ, ус тогтох цэг, арчилгааны хариуцлагыг судлах.</p></div>
+          </div>
+          <div class="evidence-note">Эдгээр нь нээлттэй эх сурвалжаар тогтоосон хэмжилтийн дүгнэлт биш; талбайн аудит, кадастр, инженерийн судалгаагаар батлах асуудлууд.</div>
+        </div>
+      </section>
+
+      <section class="slide" aria-label="Слайд 7: Засаж сайжруулах ерөнхий концепц">
+        <div class="slide-inner cols">
+          <div>
+            <div class="eyebrow">06 / Сайжруулалтын ерөнхий концепц</div>
+            <h2>Ногоон гудамж + аюулгүй, ойлгомжтой замын зохион байгуулалт.</h2>
+            <p>Хоёр харилцан уялдаатай чиглэл санал болгоно: явган орчны ногоон сүлжээг сайжруулах, Төгөлдөр төвийн туслах замын хойд трассын боломжийг судлах.</p>
+            <div class="feature-list">
+              <div class="feature"><b>01</b><span><strong>Ногоон байгууламж:</strong> боломжит захаар мод, бут, зүлэг, амралтын цэгийг инженерийн нөхцөлтэй уялдуулах.</span></div>
+              <div class="feature"><b>02</b><span><strong>Туслах зам:</strong> урд чиглэлийг суурь нөхцөл болгон шалгаж, хойд талаар нэвтрүүлэх хувилбарыг үнэлэх.</span></div>
+              <div class="feature"><b>03</b><span><strong>Явган зорчигч:</strong> 6 м авто зорчих хэсэгтэй залгаа 1.5 м явган замыг концепц болгон турших.</span></div>
+            </div>
+            <div class="evidence-note">Схем нь байршлын яг трасс, кадастрын хил болон барилгын хэмжээг дүрслээгүй концепц. Одоогийн чиглэл, хойд коридор, саад болох барилгын байрлалыг талбай дээр хэмжинэ.</div>
+          </div>
+          <div class="diagram">
+            <svg viewBox="0 0 460 340" role="img" aria-label="Төгөлдөр төвийн урд болон хойд туслах замын хувилбарын байршлын бус концепц схем">
+              <rect width="460" height="340" fill="#e5e7df"/>
+              <path d="M42 67H418" stroke="#87949b" stroke-width="34"/><path d="M42 67H418" stroke="#f5f4ed" stroke-width="2" stroke-dasharray="10 8"/>
+              <path d="M42 279H418" stroke="#87949b" stroke-width="34"/><path d="M42 279H418" stroke="#f5f4ed" stroke-width="2" stroke-dasharray="10 8"/>
+              <rect x="132" y="112" width="196" height="120" rx="4" fill="#aab4ae" stroke="#66746c" stroke-width="2"/>
+              <text x="230" y="166" text-anchor="middle" fill="#26352e" font-size="15" font-weight="700">ТӨГӨЛДӨР ТӨВ</text>
+              <text x="230" y="187" text-anchor="middle" fill="#44534a" font-size="10">OSM-д бүртгэгдсэн барилга</text>
+              <path d="M54 67H406" stroke="#597a58" stroke-width="6" stroke-dasharray="2 10"/>
+              <text x="230" y="35" text-anchor="middle" fill="#4d7252" font-size="11" font-family="monospace">САНАЛ: ХОЙД ТАЛЫН ТРАСС</text>
+              <text x="230" y="323" text-anchor="middle" fill="#657068" font-size="11" font-family="monospace">ЭХНИЙ НӨХЦӨЛ: УРД ТАЛЫН ТУСЛАХ ЗАМ · ТАЛБАЙД ТУЛГАНА</text>
+              <path d="M410 122V85" stroke="#52605a" stroke-width="2"/><path d="M410 79l-6 10h12z" fill="#52605a"/><text x="410" y="143" text-anchor="middle" fill="#52605a" font-size="9">ХОЙД</text>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" aria-label="Слайд 8: Нэгдүгээр сайжруулалт, ногоон байгууламж">
+        <div class="slide-inner cols wide-left">
+          <div>
+            <div class="eyebrow">07 / Нэгдүгээр сайжруулалт · Ногоон байгууламж</div>
+            <h2>Ногоон зурвасыг явган зам ба амрах орчинтой холбоно.</h2>
+            <p>Сүүдэр, хатуу хучилт, ашиглах боломжтой захын талбайн судалгаагаар тохирох хэсгийг сонгож, мод бутыг шугам сүлжээ, үзэгдэх орчин, арчилгаатай уялдуулна.</p>
+            <div class="feature-list">
+              <div class="feature"><b>АСУУДАЛ</b><span>Одоогийн мод, сүүдэр, хөрсний нэвчилтийн хэмжилт байхгүй.</span></div>
+              <div class="feature"><b>АРГА</b><span>Модны бүртгэл, шугам сүлжээний зураг, нарны нөхцөлд тулгуурлан ногоон зурвасын байршлыг сонгох.</span></div>
+              <div class="feature"><b>ҮР ДҮН</b><span>Арчилж болох ургамал, явган зорчилтод саадгүй сүүдэртэй хэсэг бий болгох.</span></div>
+            </div>
+          </div>
+          <div class="diagram">
+            <svg viewBox="0 0 460 340" role="img" aria-label="Мод, бут, нэвчимтгий зурвас, явган зам бүхий ногоон гудамжны 3D концепц">
+              <rect width="460" height="340" fill="#e5e7df"/>
+              <polygon points="35,232 235,145 426,220 226,307" fill="#cbd4c8"/>
+              <polygon points="41,225 235,145 262,158 70,242" fill="#64706a"/>
+              <polygon points="74,248 268,166 288,176 94,261" fill="#e9e5d7"/>
+              <polygon points="108,269 301,186 386,220 190,301" fill="#91aa83"/>
+              <g stroke="#665943" stroke-width="5"><path d="M142 221v44m60-68v55m69-80v53m68-25v51"/></g>
+              <g fill="#557b56"><circle cx="142" cy="207" r="24"/><circle cx="128" cy="218" r="17"/><circle cx="202" cy="185" r="26"/><circle cx="188" cy="199" r="18"/><circle cx="271" cy="164" r="25"/><circle cx="255" cy="178" r="17"/><circle cx="339" cy="188" r="24"/><circle cx="325" cy="200" r="17"/></g>
+              <g fill="#78956c"><circle cx="163" cy="257" r="8"/><circle cx="179" cy="249" r="8"/><circle cx="225" cy="236" r="9"/><circle cx="245" cy="228" r="8"/><circle cx="309" cy="216" r="8"/></g>
+              <path d="M210 258l34-14 24 10-34 15z" fill="#786f5b"/><path d="M220 249v19m28-31v20" stroke="#665943" stroke-width="3"/>
+              <text x="230" y="42" text-anchor="middle" fill="#55635a" font-size="11" font-family="monospace">МОД · БУТ · ЗҮЛЭГ · СУУДАЛ · ЯВГАН ХОЛБОЛТ</text>
+              <text x="230" y="330" text-anchor="middle" fill="#777a73" font-size="10" font-family="monospace">3D КОНЦЕПЦ · ХЭМЖЭЭСГҮЙ · БАЙРШЛЫГ СУДАЛГААГААР ТОГТООНО</text>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" aria-label="Слайд 9: Ногоон байгууламжийн дэлгэрэнгүй төлөвлөлт">
+        <div class="slide-inner">
+          <div class="eyebrow">08 / Ногоон байгууламж · Дэлгэрэнгүй төлөвлөлт</div>
+          <h2>Ургамал, хучилт, амралтыг нэг системээр шийдэх.</h2>
+          <div class="solution-grid">
+            <div class="solution"><div class="icon">01 / МОД</div><h3>Сүүдэр ба зай талбай</h3><p>Суулгах цэгийг шугам сүлжээ, орц, үзэгдэх орчин, өвлийн цас цэвэрлэгээтэй тулгана → явган замыг хаахгүй сүүдэр үүсгэнэ.</p></div>
+            <div class="solution"><div class="icon">02 / БУТ</div><h3>Нам ургамлын зурвас</h3><p>Бутыг замын харагдац, гарцын аюулгүй байдалд саадгүй хэсэгт бөөгнүүлнэ → ногоон зааг бий болгож, арчилгааг төвлөрүүлнэ.</p></div>
+            <div class="solution"><div class="icon">03 / ЗҮЛЭГ</div><h3>Ус нэвчих гадаргуу</h3><p>Ус тогтох, элэгдэл, хөрсний нөхцөлийг үзээд тохирох зүлэг/нэвчимтгий хучилтыг сонгоно → борооны урсацыг зохистой шийдэхэд дэмжинэ.</p></div>
+            <div class="solution"><div class="icon">04 / АМРАЛТ</div><h3>Суудал ба арчилгаа</h3><p>Тасралтгүй явган чиглэлээс зайтай, сүүдэртэй суудал болон хогийн сав байрлуулна → саадгүй нэвтрэх, богино хугацаанд амрах боломж бүрдэнэ.</p></div>
+          </div>
+          <div class="diagram" style="min-height:145px;margin-top:9px;padding:8px">
+            <svg viewBox="0 0 700 180" role="img" aria-label="Модны сүүдэр, бутны зурвас, зүлэг, амрах суудлыг харуулсан ландшафтын схем">
+              <rect width="700" height="180" fill="#e5e7df"/>
+              <path d="M0 134H700" stroke="#e8e4d8" stroke-width="34"/><path d="M0 152H700" stroke="#78966f" stroke-width="24"/>
+              <g stroke="#665943" stroke-width="6"><path d="M115 96v48m137-66v69m169-60v57"/></g>
+              <g fill="#547a56"><circle cx="115" cy="80" r="34"/><circle cx="92" cy="93" r="22"/><circle cx="252" cy="63" r="38"/><circle cx="226" cy="79" r="24"/><circle cx="421" cy="84" r="32"/></g>
+              <g fill="#86a278"><circle cx="316" cy="130" r="13"/><circle cx="344" cy="127" r="15"/><circle cx="374" cy="131" r="12"/><circle cx="492" cy="129" r="14"/><circle cx="520" cy="132" r="12"/></g>
+              <path d="M555 113h53m-47-10v27m41-27v27" stroke="#726b5a" stroke-width="5"/>
+              <text x="115" y="29" text-anchor="middle" fill="#465d48" font-size="10">МОД</text><text x="340" y="105" text-anchor="middle" fill="#465d48" font-size="10">БУТ / ЗҮЛЭГ</text><text x="582" y="91" text-anchor="middle" fill="#465d48" font-size="10">СУУДАЛ</text>
+            </svg>
+          </div>
+          <div class="evidence-note">Модны төрөл, тоо, байршил, хучилтын талбайг энэ шатанд тогтоогоогүй; хөрс, уур амьсгал, усалгаа, инженерийн шугамын судалгаагаар сонгоно.</div>
+        </div>
+      </section>
+
+      <section class="slide" aria-label="Слайд 10: Ногоон байгууламжийн хүлээгдэж буй үр дүн">
+        <div class="slide-inner">
+          <div class="eyebrow">09 / Ногоон байгууламж · Хүлээгдэж буй үр дүн</div>
+          <h2>Нөлөөг хэмжилтээр үнэлж, үр дүнг баталгаагүйгээр амлахгүй.</h2>
+          <p class="lead">Ногоон концепцийн зорилго нь сүүдэр, амралт, ус шингээлт болон арчилгааг сайжруулах. Эдгээр нь төлөвлөлтийн хүлээлт бөгөөд одоогийн хэмжилтээр батлагдсан үр дүн биш.</p>
+          <div class="results">
+            <div class="result"><div class="tag">ЗОРИЛТ</div><h3>Сүүдэртэй явган чиглэл</h3><p>Нарны тусгал, модны бүрхэц, явган замын тасралтгүй байдлыг өмнө/дараа харьцуулна.</p></div>
+            <div class="result"><div class="tag">ЗОРИЛТ</div><h3>Тав тухтай амрах орчин</h3><p>Суудлын хүртээмж, ашиглалт, саадгүй нэвтрэх чөлөөт хэсгийг талбай дээр шалгана.</p></div>
+            <div class="result"><div class="tag">ЗОРИЛТ</div><h3>Зохистой ус зайлуулах</h3><p>Нэвчимтгий гадаргуу, ус тогтох байршил, ус зайлуулах хийцийн гүйцэтгэлийг борооны дараа үнэлнэ.</p></div>
+            <div class="result"><div class="tag">ХЯНАЛТ</div><h3>Ургамлын арчилгаа</h3><p>Амьдралт, усалгаа, тайралт, өвлийн хамгаалалт болон хариуцах эзнийг тогтооно.</p></div>
+          </div>
+          <div class="evidence-note">Хүлээгдэж буй үр дүнгийн тоон зорилтыг суурь хэмжилт, орон нутгийн ургамлын нөхцөл, арчилгааны төсөв тогтоосны дараа тодорхойлно.</div>
+        </div>
+      </section>
+
+      <section class="slide" aria-label="Слайд 11: Хоёрдугаар сайжруулалт, явган зорчигч давамгайлсан орон зай">
+        <div class="slide-inner">
+          <div class="eyebrow">10 / Хоёрдугаар сайжруулалт · Явган зорчигч давамгайлсан орон зай</div>
+          <h2>Туслах замын чиглэлийг өөрчлөх боломжийг Before / After-аар шалгах.</h2>
+          <div class="compare-grid">
+            <div class="compare-panel">
+              <h3>Одоогийн чиглэлийн эхний нөхцөл <span>BEFORE · ТАЛБАЙД ТУЛГАНА</span></h3>
+              <div class="route-map">
+                <img src="https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=106.917%2C47.915%2C106.936%2C47.9225&bboxSR=4326&imageSR=4326&size=1000%2C400&format=jpg&f=image" alt="Төгөлдөр төв орчмын satellite зураг, урд чиглэлийн концепц тэмдэглэгээ" loading="lazy">
+                <svg viewBox="0 0 480 120" role="img" aria-label="Satellite зураг дээр урд талын одоогийн туслах замын өгсөн чиглэлийг схемээр тэмдэглэв">
+                  <rect x="8" y="5" width="205" height="20" rx="3" fill="rgba(9,22,33,.82)"/>
+                  <text x="16" y="19" fill="#fff" font-size="9" font-family="monospace">ТӨГӨЛДӨР ТӨВ · OSM ЦЭГИЙН ОРЧИМ</text>
+                  <circle cx="240" cy="58" r="13" fill="rgba(9,22,33,.72)" stroke="#fff" stroke-width="2"/>
+                  <text x="240" y="61" text-anchor="middle" fill="#fff" font-size="7">ТТ</text>
+                  <path d="M22 100H458" stroke="#d88b76" stroke-width="6" stroke-dasharray="12 7"/>
+                  <rect x="12" y="78" width="254" height="18" rx="3" fill="rgba(9,22,33,.8)"/>
+                  <text x="18" y="91" fill="#fff" font-size="8" font-family="monospace">УРД ТАЛЫН ТУСЛАХ ЗАМ · ТАЙЛБАРТ СУУРИЛСАН</text>
+                </svg>
+              </div>
+              <p>“Урд талын зам” нь ажлын даалгаварт өгсөн өнөөгийн чиглэлийн тайлбар; газрын хэмжилтээр байршил, ашиглалтыг батална.</p>
+            </div>
+            <div class="compare-panel">
+              <h3>Хойд талаар нэвтрүүлэх санал <span>AFTER · ХУВИЛБАР</span></h3>
+              <div class="route-map">
+                <img src="https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=106.917%2C47.915%2C106.936%2C47.9225&bboxSR=4326&imageSR=4326&size=1000%2C400&format=jpg&f=image" alt="Төгөлдөр төв орчмын satellite зураг, хойд трассын саналын тэмдэглэгээ" loading="lazy">
+                <svg viewBox="0 0 480 120" role="img" aria-label="Satellite зураг дээр Төгөлдөр төвийн хойд талын шинэ замын концепц ба шалгах барилгыг тэмдэглэв">
+                  <rect x="8" y="5" width="205" height="20" rx="3" fill="rgba(9,22,33,.82)"/>
+                  <text x="16" y="19" fill="#fff" font-size="9" font-family="monospace">ТӨГӨЛДӨР ТӨВ · OSM ЦЭГИЙН ОРЧИМ</text>
+                  <circle cx="240" cy="66" r="13" fill="rgba(9,22,33,.72)" stroke="#fff" stroke-width="2"/>
+                  <text x="240" y="69" text-anchor="middle" fill="#fff" font-size="7">ТТ</text>
+                  <path d="M22 36H458" stroke="#9bc78a" stroke-width="6" stroke-dasharray="12 7"/>
+                  <rect x="12" y="39" width="192" height="18" rx="3" fill="rgba(9,22,33,.8)"/>
+                  <text x="18" y="52" fill="#fff" font-size="8" font-family="monospace">САНАЛ: ХОЙД ТАЛЫН ЧИГЛЭЛ</text>
+                  <rect x="342" y="61" width="74" height="34" fill="rgba(184,103,84,.72)" stroke="#f2c2ad" stroke-width="2" stroke-dasharray="5 3"/>
+                  <text x="379" y="75" text-anchor="middle" fill="#fff" font-size="7">БОЛЗОШГҮЙ</text>
+                  <text x="379" y="85" text-anchor="middle" fill="#fff" font-size="7">СААД</text>
+                </svg>
+              </div>
+              <p>Хойд хувилбарыг кадастр, орц гарц, шугам сүлжээ, хөдөлгөөний нөлөөллөөр шалгана; барилга буулгахыг урьдчилан шийдээгүй.</p>
+            </div>
+          </div>
+          <div class="evidence-note">Satellite суурь зураг нь бодит орчныг харуулна; өнгөт шугам, төвийн тэмдэг болон саадын дүрслэл нь ойролцоо концепц бөгөөд геодезийн трасс/барилгын хил биш.</div>
+        </div>
+      </section>
+
+      <section class="slide" aria-label="Слайд 12: Замын чиглэл, хүртээмжтэй явган замын огтлол">
+        <div class="slide-inner cols">
+          <div>
+            <div class="eyebrow">11 / Замын чиглэл · Огтлол · Хүртээмж</div>
+            <h2>6 м зорчих хэсэг + 1.5 м явган зам.</h2>
+            <p>Хойд талын трассын хувилбарыг явган хүний замтай хамт төлөвлөнө. Явган болон авто хөдөлгөөнийг хашлага/түвшний ялгаагаар салгаж, орц гарцыг аюулгүй холбоно.</p>
+            <div class="dimension-line"><span>Автомашины зорчих хэсэг</span><strong>6.0 м</strong></div>
+            <div class="dimension-line"><span>Залгаа явган хүний зам</span><strong>1.5 м</strong></div>
+            <div class="dimension-line"><span>Концепцийн нийлбэр өргөн</span><strong>7.5 м</strong></div>
+            <div class="feature-list">
+              <div class="feature"><b>ТЕХНИК</b><span>Гэрэлтүүлэг, замын тэмдэг, тэмдэглэгээ, ус зайлуулах шийдлийг трасстай хамт төлөвлөх.</span></div>
+              <div class="feature"><b>ХҮРТЭЭМЖ</b><span>Чөлөөт явган өргөн, налуу гарц, хөтөч гадаргууг зураг төслөөр баталгаажуулах.</span></div>
+            </div>
+          </div>
+          <div class="diagram">
+            <svg viewBox="0 0 760 340" role="img" aria-label="6 метр автомашины замын хажууд 1.5 метр явган зам бүхий дээд харагдац ба хөндлөн огтлолын 3D схем">
+              <rect width="760" height="340" fill="#e5e7df"/>
+              <text x="380" y="24" text-anchor="middle" fill="#56625b" font-size="11" font-family="monospace">ДЭЭРЭЭС ХАРСАН 3D ХЭТИЙН ХАРАГДАЦ · ТРАССЫН КОНЦЕПЦ</text>
+              <polygon points="42,43 566,43 704,87 180,87" fill="#646d68"/>
+              <path d="M48 64L570 64 698 105" stroke="#f7f5ea" stroke-width="2" stroke-dasharray="12 10"/>
+              <polygon points="180,87 704,87 718,98 194,98" fill="#8b887b"/>
+              <polygon points="194,98 718,98 718,130 194,130" fill="#d5d0c1"/>
+              <polygon points="194,130 718,130 718,149 194,149" fill="#a6bd98"/>
+              <path d="M194 98L718 98" stroke="#5d665f" stroke-width="3"/>
+              <g stroke="#53615a" stroke-width="3"><path d="M250 118V96m160 22V88m160 22V78"/></g>
+              <g fill="#547a56"><circle cx="250" cy="111" r="12"/><circle cx="410" cy="103" r="12"/><circle cx="570" cy="95" r="12"/></g>
+              <g stroke="#53615a" stroke-width="3"><path d="M154 52v-17m410 8V26"/></g>
+              <text x="154" y="31" text-anchor="middle" fill="#52605a" font-size="8">ГЭРЭЛ</text><text x="564" y="20" text-anchor="middle" fill="#52605a" font-size="8">ТЭМДЭГ</text>
+              <text x="447" y="123" text-anchor="middle" fill="#35443a" font-size="9">1.5 М ЯВГАН ЗАМ</text>
+              <text x="380" y="177" text-anchor="middle" fill="#56625b" font-size="11" font-family="monospace">ХӨНДЛӨН ОГТЛОЛ · НИЙТ 7.5 М (КОНЦЕПЦ)</text>
+              <rect x="38" y="205" width="548" height="88" fill="#59635e"/>
+              <rect x="586" y="205" width="137" height="88" fill="#d5d0c1"/>
+              <path d="M312 205V293" stroke="#f7f5ea" stroke-width="2" stroke-dasharray="14 12"/>
+              <path d="M586 205V293" stroke="#8b887b" stroke-width="4"/>
+              <path d="M38 305H723" stroke="#53615a" stroke-width="1.5"/><path d="M38 299v12m685-12v12" stroke="#53615a" stroke-width="1.5"/>
+              <text x="312" y="242" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">6.0 м</text>
+              <text x="654" y="242" text-anchor="middle" fill="#35443a" font-size="14" font-weight="700">1.5 м</text>
+              <text x="380" y="327" text-anchor="middle" fill="#56625b" font-size="10" font-family="monospace">ЯВГАН ЗАМЫГ АВТО ЗОРЧИХ ХЭСГЭЭС ФИЗИКЭЭР ТУСГААРЛАНА</text>
+            </svg>
+          </div>
+          <div class="evidence-note">7.5 м нь санал болгосон 6 м + 1.5 м-ийн нийлбэр. Хашлага, ус зайлуулах хийц энэ өргөнд багтах эсэх, шаардлагатай зайг инженерийн зурагт баталгаажуулна.</div>
+        </div>
+      </section>
+
+      <section class="slide" aria-label="Слайд 13: Нийтийн орон зай, амрах хэсэг, гэрэлтүүлэг">
+        <div class="slide-inner">
+          <div class="eyebrow">12 / Нийтийн орон зай · Амралт · Гэрэлтүүлэг</div>
+          <h2>Явган чиглэлийг амрах, аюулгүй байх орчинтой холбоно.</h2>
+          <div class="solution-grid">
+            <div class="solution"><div class="icon">01 / АМРАЛТ</div><h3>Суудал, богино саатал</h3><p>Гарц, орц, явган замын чөлөөт хэсгээс зайтай суудал төлөвлөнө → саадгүй нэвтрэхийн зэрэгцээ амрах боломж нэмэгдэнэ.</p></div>
+            <div class="solution"><div class="icon">02 / ГЭРЭЛ</div><h3>Тасралтгүй гэрэлтүүлэг</h3><p>Харанхуй цэг, гарц, орцын гэрэлтүүлгийг шөнийн үзлэгээр тогтооно → зорчих хэсэг, явган замын харагдац сайжрах боломжтой.</p></div>
+            <div class="solution"><div class="icon">03 / ХҮРТЭЭМЖ</div><h3>Хүн бүрд ойлгомжтой зам</h3><p>Түвшний залгаа, налуу гарц, хөтөч гадаргуу, тод тэмдэглэгээ төлөвлөнө → тэргэнцэр, хүүхдийн тэрэг болон харааны бэрхшээлтэй хүнд чиглэл ойлгомжтой болно.</p></div>
+            <div class="solution"><div class="icon">04 / АРЧИЛГАА</div><h3>Цэвэр, аюулгүй орчин</h3><p>Хогийн сав, цас мөсний цэвэрлэгээ, ус зайлуулах цэгийн хариуцагчийг тодорхойлно → жилийн турш ашиглах боломжийг хадгална.</p></div>
+          </div>
+          <div class="diagram" style="min-height:145px;margin-top:9px;padding:8px">
+            <svg viewBox="0 0 700 180" role="img" aria-label="Гэрэлтүүлэг, хүртээмжтэй явган зам, суудал, мод бүхий нийтийн орон зайн схем">
+              <rect width="700" height="180" fill="#e5e7df"/><path d="M0 128H700" stroke="#e8e4d8" stroke-width="40"/>
+              <path d="M0 151H700" stroke="#a9bf9a" stroke-width="20"/>
+              <g stroke="#59655e" stroke-width="4"><path d="M90 128V53m0 0h32m-32 0v18m234 57V53m0 0h32m-32 0v18m232 57V53m0 0h32m-32 0v18"/></g>
+              <g fill="#e6d98b"><circle cx="122" cy="53" r="6"/><circle cx="356" cy="53" r="6"/><circle cx="588" cy="53" r="6"/></g>
+              <path d="M242 111h76m-70-12v26m64-26v26" stroke="#726b5a" stroke-width="5"/>
+              <g stroke="#665943" stroke-width="5"><path d="M435 94v35"/></g><circle cx="435" cy="76" r="26" fill="#557b56"/>
+              <path d="M25 112H675" stroke="#8ca182" stroke-width="2" stroke-dasharray="8 7"/>
+              <text x="280" y="91" text-anchor="middle" fill="#53615a" font-size="9">СУУДАЛ</text><text x="435" y="43" text-anchor="middle" fill="#53615a" font-size="9">НОГООН СҮҮДЭР</text><text x="350" y="171" text-anchor="middle" fill="#53615a" font-size="10" font-family="monospace">ГЭРЭЛТЭЙ · ХҮРТЭЭМЖТЭЙ · АРЧИЛГААТАЙ НИЙТИЙН ОРОН ЗАЙ</text>
+            </svg>
+          </div>
+          <div class="evidence-note">Суудал, гэрлийн шонгийн байршил болон тоноглол нь одоогийн нөхцөлийн хэмжилт, үйлчилгээний байгууллагын шаардлагаар эцэслэнэ.</div>
+        </div>
+      </section>
+
+      <section class="slide" aria-label="Слайд 14: Нэгдсэн дүгнэлт, хоёр сайжруулалтын үр дүн">
+        <div class="slide-inner">
+          <div class="eyebrow">13 / Нэгдсэн дүгнэлт · Хоёр сайжруулалт</div>
+          <h2>Ногоон байгууламж ба аюулгүй замыг нэг орон зайн систем болгоно.</h2>
+          <p class="lead">Ногоон зурвас, амрах орчин болон хойд трассын хувилбар нь хэмжилт, кадастр, инженерийн нөхцөлөөр батлагдсаны дараа л хэрэгжих зураг төсөл болно.</p>
+          <div class="results">
+            <div class="result"><div class="tag">САЙЖРУУЛАЛТ 01 · НОГООН</div><h3>Сүүдэр, амралт, ус шингээлт</h3><p>Модны бүртгэл, суудлын хүртээмж, гадаргуу ба ус зайлуулах ажиллагаагаар хянах.</p></div>
+            <div class="result"><div class="tag">САЙЖРУУЛАЛТ 02 · ЗАМ</div><h3>Явган зорчигчийн аюулгүй байдал</h3><p>Трассын хэрэгжих боломж, саадгүй явган зам, гарцын харагдац болон хөдөлгөөний нөлөөг үнэлэх.</p></div>
+            <div class="result"><div class="tag">ХЭРЭГЖИХ НӨХЦӨЛ</div><h3>Хууль, өмчлөл, техникийн үнэлгээ</h3><p>Барилгын зориулалт, өмчлөл, буулгах эрх зүй ба техникийн боломж, өртөг-үр ашгийг судлах.</p></div>
+            <div class="result"><div class="tag">ХУВИЛБАРТ ШИЙДЭЛ</div><h3>Буулгалт боломжгүй бол трассыг өөрчлөх</h3><p>Барилга хадгалсан хувилбаруудыг харьцуулж, аюулгүй явган холболтыг заавал хадгалах.</p></div>
+          </div>
+          <div class="quote" style="max-width:none;margin-top:24px">Дүгнэлт: санал нь чиглэл өгнө; эцсийн шийдвэрийг хэмжилт, өмчлөл, инженерийн болон эдийн засгийн үнэлгээ гаргана.</div>
+        </div>
+      </section>
+
+      <section class="slide" aria-label="Слайд 15: Ашигласан эх сурвалж">
+        <div class="slide-inner">
+          <div class="eyebrow">14 / Ном зүй</div>
+          <h2>Ашигласан эх сурвалж.</h2>
+          <ul class="source-list">
+            <li><span class="source-num">01</span>OpenStreetMap contributors. Төгөлдөр төв ба орчны гудамжны зураглал. <a href="https://www.openstreetmap.org/?mlat=47.9184631&mlon=106.9260520#map=17/47.9184631/106.9260520" target="_blank" rel="noopener">Газрын зураг ↗</a></li>
+            <li><span class="source-num">02</span>OpenStreetMap Nominatim. “Төгөлдөр төв” хайлтын байршлын лавлагаа. <a href="https://nominatim.openstreetmap.org/search?q=%D0%A2%D3%A9%D0%B3%D3%A9%D0%BB%D0%B4%D3%A9%D1%80%20%D1%82%D3%A9%D0%B2%2C%20%D0%A3%D0%BB%D0%B0%D0%B0%D0%BD%D0%B1%D0%B0%D0%B0%D1%82%D0%B0%D1%80&format=jsonv2&addressdetails=1" target="_blank" rel="noopener">Хайлтын үр дүн ↗</a></li>
+            <li><span class="source-num">03</span>Esri. World Imagery хиймэл дагуулын суурь зураг. <a href="https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer" target="_blank" rel="noopener">Үйлчилгээний мэдээлэл ↗</a></li>
+            <li><span class="source-num">04</span>UN-Habitat. <i>Global Public Space Toolkit</i> — нийтийн орон зайн төлөвлөлтийн зарчим. <a href="https://unhabitat.org/knowledge/publications/global-public-space-toolkit-from-global-principles-to-local-policies-and-practice" target="_blank" rel="noopener">Эх сурвалж ↗</a></li>
+            <li><span class="source-num">05</span>ITDP. <i>Pedestrians First</i> — явган орчны үнэлгээний арга зүй. <a href="https://pedestriansfirst.itdp.org/" target="_blank" rel="noopener">Арга зүй ↗</a></li>
+            <li><span class="source-num">06</span>Хойд трасс, ногоон байгууламж, Before/After болон 6 м + 1.5 м огтлол нь саналын концепц; кадастрын зураг төсөл биш. OSM/Esri зураглал нь хил, өмчлөл, барилгын зориулалтыг батлахгүй.</li>
+          </ul>
+          <p class="small" style="margin-top:24px">Талбайн хэмжилт, кадастр, эрх зүй, техникийн болон эдийн засгийн үнэлгээ хийгдээгүй тул хэрэгжүүлэх шийдвэрийн өмнө баталгаажуулна.</p>
+        </div>
+      </section>
+      <section class="slide cover" aria-label="Слайд 16: Анхаарал хандуулсанд баярлалаа">
+        <div class="slide-inner">
+          <div class="eyebrow">БАГА ТОЙРУУ 54 · ХОТ ТӨЛӨВЛӨЛТИЙН СУДАЛГАА</div>
+          <h1>Анхаарал хандуулсанд баярлалаа<span style="color:var(--lime)">.</span></h1>
+          <p class="lead">Танилцуулга дууслаа.</p>
+        </div>
+      </section>
+    </div>
+    <footer class="bottom">
+      <div class="counter"><span id="current">01</span> / 16</div>
+      <div class="progress" aria-hidden="true"><span></span></div>
+      <div class="controls">
+        <button type="button" class="prev" aria-label="Өмнөх слайд">←</button>
+        <button type="button" class="next" aria-label="Дараагийн слайд">→</button>
+        <button type="button" class="fullscreen" aria-label="Бүтэн дэлгэцээр нээх" title="Бүтэн дэлгэц (F)">⛶</button>
+      </div>
+    </footer>
+  </main>
+  <script>
+    (function(){
+      const slides=[...document.querySelectorAll(".slide")];
+      const dots=document.querySelector(".dots");
+      const current=document.getElementById("current");
+      const progress=document.querySelector(".progress span");
+      const previous=document.querySelector(".prev");
+      const next=document.querySelector(".next");
+      const fullscreen=document.querySelector(".fullscreen");
+      let index=0;
+      let transitionTimer;
+      slides.forEach((slide,i)=>{
+        const button=document.createElement("button");
+        button.type="button";
+        button.setAttribute("aria-label","Слайд "+(i+1));
+        button.setAttribute("aria-current",i===0?"true":"false");
+        button.addEventListener("click",()=>show(i));
+        dots.appendChild(button);
+      });
+      const dotButtons=[...dots.querySelectorAll("button")];
+      function show(newIndex){
+        const nextIndex=Math.max(0,Math.min(slides.length-1,newIndex));
+        if(nextIndex===index)return;
+        if(transitionTimer)clearTimeout(transitionTimer);
+        slides.forEach(slide=>slide.classList.remove("exit-up","exit-down","from-above","from-below"));
+        const outgoing=slides[index];
+        const incoming=slides[nextIndex];
+        const movingForward=nextIndex>index;
+        incoming.classList.add(movingForward?"from-below":"from-above");
+        void incoming.offsetWidth;
+        outgoing.classList.remove("active");
+        outgoing.classList.add(movingForward?"exit-up":"exit-down");
+        incoming.classList.remove("from-above","from-below");
+        incoming.classList.add("active");
+        index=nextIndex;
+        slides.forEach((slide,i)=>slide.setAttribute("aria-hidden",i===index?"false":"true"));
+        dotButtons.forEach((dot,i)=>dot.setAttribute("aria-current",i===index?"true":"false"));
+        current.textContent=String(index+1).padStart(2,"0");
+        progress.style.width=((index+1)/slides.length*100)+"%";
+        previous.disabled=index===0;
+        next.disabled=index===slides.length-1;
+        transitionTimer=setTimeout(()=>{
+          outgoing.classList.remove("exit-up","exit-down");
+          transitionTimer=null;
+        },650);
+      }
+      previous.addEventListener("click",()=>show(index-1));
+      next.addEventListener("click",()=>show(index+1));
+      async function toggleFullscreen(){
+        try{
+          if(document.fullscreenElement) await document.exitFullscreen();
+          else await document.querySelector(".deck").requestFullscreen();
+        }catch(error){
+          window.alert("Бүтэн дэлгэцийн горим нээгдсэнгүй. Браузерын бүтэн дэлгэцийн товчийг ашиглана уу.");
+        }
+      }
+      function updateFullscreenButton(){
+        const isFullscreen=Boolean(document.fullscreenElement);
+        fullscreen.setAttribute("aria-label",isFullscreen?"Бүтэн дэлгэцээс гарах":"Бүтэн дэлгэцээр нээх");
+        fullscreen.setAttribute("aria-pressed",String(isFullscreen));
+      }
+      fullscreen.addEventListener("click",toggleFullscreen);
+      document.addEventListener("fullscreenchange",updateFullscreenButton);
+      document.addEventListener("keydown",event=>{
+        if(["ArrowRight","PageDown"," "].includes(event.key)){event.preventDefault();show(index+1)}
+        if(["ArrowLeft","PageUp"].includes(event.key)){event.preventDefault();show(index-1)}
+        if(event.key==="Home")show(0);
+        if(event.key==="End")show(slides.length-1);
+        if(event.key.toLowerCase()==="f")toggleFullscreen();
+      });
+      const deck=document.querySelector(".deck");
+      let swipeStartX=null;
+      deck.addEventListener("pointerdown",event=>{
+        if(event.pointerType!=="touch"||event.target.closest("button,a,iframe"))return;
+        swipeStartX=event.clientX;
+      });
+      deck.addEventListener("pointerup",event=>{
+        if(swipeStartX===null)return;
+        const distance=event.clientX-swipeStartX;
+        swipeStartX=null;
+        if(Math.abs(distance)>55)show(index+(distance<0?1:-1));
+      });
+      deck.addEventListener("pointercancel",()=>{swipeStartX=null});
+      show(0);
+    })();
+  </script>
+</body>
+</html>
